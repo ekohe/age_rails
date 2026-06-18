@@ -31,11 +31,11 @@ begin
     puts "Re-encrypted #{files.size} file(s) to #{AgeRails.recipients.size} recipients"
   when 'show'
     file = ARGV.shift or abort('usage: age_rails show <file>')
-    print AgeRails.decrypt("#{file}.age")
+    print AgeRails.decrypt(AgeRails.ciphertext_path(file))
   when 'edit'
     require 'tempfile'
     file = ARGV.shift or abort('usage: age_rails edit <file>')
-    enc = "#{file}.age"
+    enc = AgeRails.ciphertext_path(file)
     Tempfile.create([File.basename(file, '.*'), File.extname(file)]) do |tmp|
       tmp.write(AgeRails.decrypt(enc)) if File.exist?(enc)
       tmp.flush
@@ -46,7 +46,6 @@ begin
     end
   when 'gen-key', 'gen_key'
     require 'fileutils'
-    require 'open3'
     key = File.expand_path(ENV['AGE_IDENTITY_FILE'] || '~/.age/age.key')
     unless File.exist?(key)
       FileUtils.mkdir_p(File.dirname(key))
