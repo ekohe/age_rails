@@ -1,0 +1,66 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'age_rails'
+
+# Run from the app root; outside Rails the root defaults to the working directory.
+AgeRails.root = Dir.pwd
+
+USAGE = <<~TXT
+  age_rails — manage age-encrypted files (config/**/*.age)
+
+    age_rails encrypt <file>    encrypt <file> -> <file>.age (same dir)
+    age_rails decrypt [-f]      decrypt every config/**/*.age to its sibling (-f overwrites)
+    age_rails rekey             re-encrypt all *.age to config/age.recipients
+    age_rails edit <file>       decrypt -> $EDITOR -> re-encrypt
+    age_rails show <file>       print a decrypted file to stdout
+    age_rails gen-key           create ~/.age/age.key, print its public key
+TXT
+
+begin
+  case (cmd = ARGV.shift)
+  when 'encrypt'
+    file = ARGV.shift or abort('usage: age_rails encrypt <file>')
+    puts "Encrypted -> #{AgeRails.encrypt(file)} (#{AgeRails.recipients.size} recipients)"
+  when 'decrypt'
+    force = !(ARGV.delete('-f') || ARGV.delete('--force')).nil?
+    written = AgeRails.install!(force: force)
+    puts written.empty? ? 'Nothing to decrypt (no identity, or plaintext already present)' : "Wrote:\n  #{written.join("\n  ")}"
+  when 'rekey'
+    files = AgeRails.rekey
+    puts "Re-encrypted #{files.size} file(s) to #{AgeRails.recipients.size} recipients"
+  when 'show'
+    file = ARGV.shift or abort('usage: age_rails show <file>')
+    print AgeRails.decrypt("#{file}.age")
+  when 'edit'
+    require 'tempfile'
+    file = ARGV.shift or abort('usage: age_rails edit <file>')
+    enc = "#{file}.age"
+    Tempfile.create([File.basename(file, '.*'), File.extname(file)]) do |tmp|
+      tmp.write(AgeRails.decrypt(enc)) if File.exist?(enc)
+      tmp.flush
+      system(ENV['EDITOR'] || 'vi', tmp.path) or abort('editor exited non-zero')
+      File.write(file, File.read(tmp.path))
+      AgeRails.encrypt(file)
+      puts "Re-encrypted -> #{enc}"
+    end
+  when 'gen-key', 'gen_key'
+    require 'fileutils'
+    require 'open3'
+    key = File.expand_path(ENV['AGE_IDENTITY_FILE'] || '~/.age/age.key')
+    unless File.exist?(key)
+      FileUtils.mkdir_p(File.dirname(key))
+      system('age-keygen', '-o', key) or abort('age-keygen failed (brew install age)')
+      File.chmod(0o600, key)
+    end
+    pub, = Open3.capture2('age-keygen', '-y', key)
+    puts "Public key (add to config/age.recipients):\n#{pub}"
+  when nil, 'help', '-h', '--help'
+    puts USAGE
+    exit(cmd.nil? ? 1 : 0)
+  else
+    abort("unknown command: #{cmd}\n\n#{USAGE}")
+  end
+rescue AgeRails::Error => e
+  abort "age_rails: #{e.message}"
+end
