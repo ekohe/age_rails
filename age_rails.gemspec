@@ -16,8 +16,13 @@ Gem::Specification.new do |spec|
   spec.authors     = ['Ekohe']
   spec.email       = ['dev@ekohe.com']
   spec.license     = 'MIT'
+  spec.homepage    = 'https://github.com/ekohe/age_rails'
+  spec.metadata    = {
+    'source_code_uri' => 'https://github.com/ekohe/age_rails',
+    'changelog_uri' => 'https://github.com/ekohe/age_rails/blob/main/CHANGELOG.md',
+  }
 
-  spec.files       = Dir['lib/**/*.rb', 'exe/*', 'README.md']
+  spec.files       = Dir['lib/**/*.rb', 'exe/*', 'README.md', 'CHANGELOG.md', 'LICENSE.txt']
   spec.bindir      = 'exe'
   spec.executables = ['age_rails']
   spec.required_ruby_version = '>= 3.0'

@@ -21,7 +21,7 @@ Managed files default to `config/**/*.age` (override via `AgeRails.pattern=` or 
 
 ```ruby
 # Gemfile
-gem 'age_rails', git: 'git@gitlab.ekohe.com:ekohe/age_rails.git', tag: 'v0.1.0'
+gem 'age_rails', git: 'git@github.com:ekohe/age_rails.git', tag: 'v0.1.0'
 ```
 
 Requires the `age` binary (`brew install age` / `apt-get install -y age`) wherever
